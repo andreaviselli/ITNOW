@@ -15,6 +15,17 @@ python3 -m pip install -r requirements.txt
 matlab -batch "setup_itnow; run_update"
 ```
 
+Schedule each update for the calendar day after ISTAT releases Italian
+industrial production. Check that the expected month is present in the
+Eurostat download before producing the official forecast. For example, the
+December update uses the October industrial production release for the
+November reference month. The monthly dataset ends in November.
+
+Fresh downloads default to `'timing_mode','online'`. The last forecast uses
+observations available through the reference month. Earlier forecast origins
+use fixed delays. Saved-vintage runs default to `'timing_mode','pseudo_real_time'`,
+which applies fixed delays at every origin. Either mode can be set explicitly.
+
 To reproduce the September 2026 example, using the saved input files for 
 data vintage 20261009 (not included in this repository):
 

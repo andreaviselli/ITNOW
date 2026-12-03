@@ -1,4 +1,4 @@
-function panel = origin_panel(source, originDate, windowStart, tradeScale)
+function panel = origin_panel(source, originDate, windowStart, tradeScale, online)
 %origin_panel Build one forecast month's causal, standardized panel.
 
 if originDate > source.Time(end) || windowStart < source.Time(1) || ...
@@ -14,10 +14,12 @@ end
 
 panel = source(source.Time <= originDate, :);
 names = string(panel.Properties.VariableNames);
-delays = publication_delays(names);
-for j = 1:numel(names)
-    unavailable = panel.Time > originDate - calmonths(delays(j));
-    panel{unavailable, j} = nan;
+if nargin < 5 || ~online
+    delays = publication_delays(names);
+    for j = 1:numel(names)
+        unavailable = panel.Time > originDate - calmonths(delays(j));
+        panel{unavailable, j} = nan;
+    end
 end
 
 logSeries = ["INDPROD", "CONSTRPROD", "INDTURN", "INDPRODPRC", ...

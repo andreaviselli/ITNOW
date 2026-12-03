@@ -9,16 +9,24 @@ predicted=NaN(numel(origins),1); coefficients=NaN(numel(origins),5); counts=zero
 factor_history=cell(numel(origins),1); training_quarters=cell(numel(origins),1);
 for t=1:numel(origins)
     origin=origins(t);
-    panel=origin_panel(source,origin,cfg.factor_start,scale);
+    online=cfg.timing_mode=="online" && t==numel(origins);
+    ip_delay=2; euro_delay=0;
+    if online; ip_delay=[]; euro_delay=[]; end
+    panel=origin_panel(source,origin,cfg.factor_start,scale,online);
     panel=panel(panel.Time>=cfg.factor_start,:);
     factors=monthly_factors(panel{:,:});
     [f,current_f]=factor_signals(panel.Time,factors,origin);
-    [ip,current_ip]=quarterly_signal(source.Time,source.INDPROD,origin,2,'logqoq');
-    [euro,current_euro]=quarterly_signal(source.Time,source.EUROCOIN,origin,0,'level');
+    [ip,current_ip]=quarterly_signal(source.Time,source.INDPROD,origin,ip_delay,'logqoq');
+    [euro,current_euro]=quarterly_signal(source.Time,source.EUROCOIN,origin,euro_delay,'level');
     ip.Properties.VariableNames={'ip'}; euro.Properties.VariableNames={'eurocoin'};
     gdp=timetable(source.Time,growth,'VariableNames',{'gdp'}); gdp.Properties.DimensionNames{1}='Time';
     training=synchronize(ip,euro,f,gdp,'intersection');
-    training=training(training.Time+calmonths(1)<=origin,:);
+    if online
+        target_end=dateshift(origin,'start','quarter')+calmonths(2);
+        training=training(training.Time<target_end,:);
+    else
+        training=training(training.Time+calmonths(1)<=origin,:);
+    end
     training=rmmissing(training);
     [predicted(t),beta]=bridge_regression(training{:,1:4},training.gdp,[current_ip,current_euro,current_f]);
     coefficients(t,:)=beta';
@@ -37,7 +45,7 @@ writetable(diagnostics,fullfile(folder,vintage+"_bridge_coefficients.csv"));
 root=fileparts(fileparts(mfilename('fullpath')));
 code_version=strtrim(fileread(fullfile(root,'VERSION')));
 metadata=struct('model','ip_eurocoin_pca_2','model_version','2026-10-17','code_version',code_version, ...
-    'vintage',vintage,'eval_end',string(cfg.eval_end,'yyyy-MM-dd'), ...
+    'vintage',vintage,'timing_mode',cfg.timing_mode,'eval_end',string(cfg.eval_end,'yyyy-MM-dd'), ...
     'factor_start',string(cfg.factor_start,'yyyy-MM-dd'),'factor_count',2, ...
     'factor_weights',[1,2,3,2,1],'produced_at',string(datetime('now','TimeZone','Europe/Rome','Format',"yyyy-MM-dd'T'HH:mm:ssXXX")), ...
     'forecast_scale','decimal quarterly log growth','covid_sign_restriction',false);

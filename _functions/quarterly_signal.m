@@ -1,7 +1,13 @@
 function [history,current] = quarterly_signal(dates,values,origin,delay,transform)
 %QUARTERLY_SIGNAL Complete quarterly history and the current-quarter signal.
 % Only months beyond the publication cutoff are projected at the last level.
-cutoff=origin-calmonths(delay);
+if isempty(delay)
+    last=find(dates<=origin & isfinite(values),1,'last');
+    cutoff=NaT;
+    if ~isempty(last); cutoff=dates(last); end
+else
+    cutoff=origin-calmonths(delay);
+end
 keep=dates<=cutoff; dates=dates(keep); values=values(keep);
 quarter=dateshift(dates,'start','quarter')+calmonths(2);
 ends=unique(quarter); means=NaN(numel(ends),1);

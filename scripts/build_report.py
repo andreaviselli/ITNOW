@@ -385,6 +385,7 @@ def build_report(base: Path, vintage: str, website: Path | None = None) -> Path:
     last_actual = str(levels.index[-1])
     latest = dict(model=MODEL_LABEL, model_id=metadata["model"], model_version=metadata["model_version"],
                   code_version=metadata.get("code_version"),
+                  timing_mode=metadata.get("timing_mode", "pseudo_real_time"),
                   reference_month=reference.strftime("%B %Y"), reference_date=reference.date().isoformat(),
                   quarter=f"Q{quarters[-1].quarter} {quarters[-1].year}", produced_at=metadata["produced_at"],
                   production_date=produced.tz_convert("Europe/Rome").date().isoformat(),
