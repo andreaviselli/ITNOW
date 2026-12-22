@@ -51,7 +51,7 @@ Live releases begin in **November 2026**, starting with the nowcast for **Octobe
 
 The preliminary estimate of GDP is released by ISTAT, the Italian statistical agency, with a one-month delay after the end of the reference quarter. Nowcasting allows us to assess real GDP growth before that quarterly figure becomes available by exploiting the co-movement among economic indicators at the monthly frequency.
 
-Our nowcasting model is a quarterly bridge equation using industrial-production growth, the [EUROCOIN](https://cepr.org/publications/dp3108) index, and one factor (principal component) extracted from a small panel of monthly indicators, that enters the equation as a quarterly average. We re-estimate the model each month using an expanding window. 
+Our nowcasting model is a quarterly bridge equation using industrial-production growth, the [EUROCOIN](https://cepr.org/publications/dp3108) index, and one factor (principal component) extracted from a small panel of monthly indicators, that enters the equation following the Mariano and Murasawa (2003) approximation. We re-estimate the model each month using an expanding window. 
 
 A [one-page model note]({{< itnow_link file="MODEL.pdf" >}}) describes the equation, factor aggregation, missing observations and publication delays. The [GDP measures note]({{< itnow_link file="GDP_MEASURES.pdf" >}}) explains how we convert the forecast into the measures in Table 2.
 
