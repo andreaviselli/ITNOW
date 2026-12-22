@@ -115,7 +115,7 @@ def figure(history: pd.DataFrame, actual: pd.Series, level: bool) -> go.Figure:
                                 line=dict(width=0), fill=fill, fillcolor="rgba(94,138,169,0.21)",
                                 connectgaps=False, hoverinfo="skip", legendgroup="prediction_interval",
                                 name="90% prediction interval", showlegend=fill is not None))
-    fig.add_trace(go.Scatter(x=history.index, y=history[prefix].tolist(), name="Pseudo-real-time nowcast",
+    fig.add_trace(go.Scatter(x=history.index, y=history[prefix].tolist(), name="Nowcast",
                             mode="lines", line=dict(color="#C55519", width=2.3),
                             connectgaps=False, hovertemplate="%{x|%b %Y}: %{y:.2f}<extra>Nowcast</extra>"))
     fig.add_trace(go.Scatter(x=actual.index, y=actual.tolist(), name="GDP realization",

@@ -70,4 +70,4 @@ Available for download:
 - [Pseudo real-time nowcast history]({{< itnow_link file="Retrospective_Nowcasts.csv" >}}).
 - [Pseudo real-time performance report]({{< itnow_link file="ITNOW_Performance.pdf" >}}).
 
-The Excel file includes the INFO definitions, DATA descriptions and a NOWCAST sheet. It preserves the original October 2026 release. The November 2026 nowcast was recalculated with PC1 using the 12 December vintage. The figures and the pseudo real-time history apply the current model throughout.
+The Excel file includes the INFO definitions, DATA descriptions and a NOWCAST sheet. The first live nowcast entry is October 2026, published in November 2026.

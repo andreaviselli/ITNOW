@@ -115,7 +115,7 @@ class ReportTests(unittest.TestCase):
             self.assertIn("Nov 2026", chart.layout.annotations[0].text)
             column = "level" if is_level else "growth"
             np.testing.assert_array_equal(chart.data[2].y, history[column])
-            self.assertEqual(chart.data[2].name, "Pseudo-real-time nowcast")
+            self.assertEqual(chart.data[2].name, "Nowcast")
 
     def test_report_runs_without_local_notes(self):
         with TemporaryDirectory() as folder:
