@@ -7,15 +7,13 @@ draft: false
 ## Nowcasting Italian Real Gross Domestic Product
 
 We provide monthly nowcasts of Italian quarterly real Gross Domestic Product in **2020 chain-linked terms**.
-The model combines the industrial production index, EUROCOIN and the first principal component (PC1) of a panel of 19 monthly economic indicators in a linear bridge equation.
+The nowcasting model is a reduced-form linear bridge equation using the industrial production index, the EUROCOIN indicator, and one principal-component factor from a small panel of macroeconomic time series.
 
 {{< itnow_summary >}}
 
 Live releases begin in **November 2026**, starting with the nowcast for **October 2026**.
 
 ## Historical Quarterly Growth Nowcasts
-
-&nbsp;
 
 {{< itnow_plot file="GDP_Growth_Ncast.json" >}}
 
@@ -30,8 +28,6 @@ Live releases begin in **November 2026**, starting with the nowcast for **Octobe
 &nbsp;
 
 ## GDP Level and Growth
-
-&nbsp;
 
 {{< itnow_plot file="GDP_Level_Ncast.json" >}}
 
@@ -55,7 +51,9 @@ Live releases begin in **November 2026**, starting with the nowcast for **Octobe
 
 The preliminary estimate of GDP is released by ISTAT, the Italian statistical agency, with a one-month delay after the end of the reference quarter. Nowcasting allows us to assess real GDP growth before that quarterly figure becomes available by exploiting the co-movement among economic indicators at the monthly frequency.
 
-We use the growth rate of quarterly average industrial production, the quarterly average of EUROCOIN and a weighted sum of five monthly PC1 values. We re-estimate the model each month using an expanding window. The [one-page model note]({{< itnow_link file="MODEL.pdf" >}}) describes the equation, factor aggregation, missing observations and publication delays. The [GDP measures note]({{< itnow_link file="GDP_MEASURES.pdf" >}}) explains how we convert the forecast into the measures in Table 2.
+Our nowcasting model is a quarterly bridge equation using industrial-production growth, the [EUROCOIN](https://cepr.org/publications/dp3108) index, and one factor (principal component) extracted from a small panel of monthly indicators, that enters the equation as a quarterly average. We re-estimate the model each month using an expanding window. 
+
+A [one-page model note]({{< itnow_link file="MODEL.pdf" >}}) describes the equation, factor aggregation, missing observations and publication delays. The [GDP measures note]({{< itnow_link file="GDP_MEASURES.pdf" >}}) explains how we convert the forecast into the measures in Table 2.
 
 &nbsp;
 
