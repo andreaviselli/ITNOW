@@ -17,18 +17,30 @@ future(dates > origin-calmonths(2)) = 1e9;
 assert(same == current,'Unreleased IP affected the current predictor.');
 
 factor_dates = (datetime(2020,1,1):calmonths(1):datetime(2020,4,1))';
-factors = [(1:4)',(11:14)'];
-[~,signal] = factor_signals(factor_dates,factors,origin);
-% June and May repeat April, giving [4,4,4,3,2] for factor one.
-assert(isequal(signal,[1,2,3,2,1]*[4,14;4,14;4,14;3,13;2,12]));
+factors = (1:4)';
+[past,signal] = factor_signals(factor_dates,factors,origin);
+% June and May repeat April, giving [4,4,4,3,2] for PC1.
+assert(isequal(signal,[1,2,3,2,1]*[4;4;4;3;2]));
+assert(width(past)==1 && isnan(past.factor_1(1)));
 rng(17);
-X = randn(24,4);
-beta = [0.01;0.5;0.02;-0.001;0.003];
+panel=randn(100,20);
+pc=monthly_factors(panel);
+assert(isequal(size(pc),[100,1]) && all(isnan(pc(1:4))));
+[basis,variance]=eigs(cov(panel(:,1:end-1)),1,'LM');
+expected=panel(:,1:end-1)*basis*sign(basis(1))/sqrt(variance);
+assert(max(abs(pc(5:end)-expected(5:end)))<1e-10);
+X = randn(24,3)+[0.01,0.3,-1];
+beta = [0.01;0.5;0.02;-0.001];
 y = [ones(24,1),X]*beta;
-[prediction,estimated] = bridge_regression(X,y,[1,2,3,4]);
+current=[1,2,3];
+[prediction,estimated,centered,mu] = bridge_regression(X,y,current);
 assert(max(abs(estimated-beta)) < 1e-12);
-assert(abs(prediction-[1,1,2,3,4]*beta) < 1e-12);
-[short,~] = bridge_regression(X(1:11,:),y(1:11),[1,2,3,4]);
+assert(abs(prediction-[1,current]*beta) < 1e-12);
+assert(abs(centered(1)-mean(y))<1e-12 && isequal(mu,mean(X,1)));
+assert(isequal(centered(2:end),estimated(2:end)));
+assert(abs(prediction-[1,current-mu]*centered)<1e-12);
+[short,b] = bridge_regression(X(1:11,:),y(1:11),current);
+assert(isequal(size(b),[4,1]));
 assert(isnan(short),'Fewer than twelve quarters should not produce a fit.');
 
 % A later raw observation must leave the earlier transformed panel unchanged.

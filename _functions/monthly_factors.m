@@ -1,5 +1,5 @@
 function factors = monthly_factors(panel)
-%MONTHLY_FACTORS Impute the available panel and extract two static PCs.
+%MONTHLY_FACTORS Impute the available panel and extract its first principal component.
 panel(:,sum(isfinite(panel),1)/size(panel,1)<0.2)=[];
 [T,N]=size(panel);
 complete=panel;
@@ -28,9 +28,9 @@ for j=1:N
     missing=~isfinite(complete(:,j)); complete(missing,j)=fitted(missing);
 end
 monthly=complete(:,1:end-1);
-[vectors,values]=eigs(cov(monthly),2,'LM');
-vectors=vectors*diag(sign(vectors(1,:))');
-factors=monthly*vectors/sqrt(values);
+[vector,value]=eigs(cov(monthly),1,'LM');
+if vector(1)<0; vector=-vector; end
+factors=monthly*vector/sqrt(value);
 % Exclude the four initialization months from the bridge regressors.
 factors(1:min(4,T),:)=NaN;
 end

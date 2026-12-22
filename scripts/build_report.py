@@ -24,7 +24,8 @@ PERIODS = [("Pre-GFC", "2007Q2", "2008Q1"), ("GFC", "2008Q2", "2009Q2"),
            ("Pre-SDC", "2009Q3", "2011Q1"), ("SDC", "2011Q2", "2013Q1"),
            ("Pre-COVID", "2013Q2", "2019Q2"), ("COVID", "2019Q3", "2020Q3"),
            ("Post-COVID", "2020Q4", None)]
-MODEL_LABEL = "IP + EUROCOIN + two PCA factors"
+MODEL_LABEL = "IP + EUROCOIN + the first principal component (PC1)"
+TERMS = ["intercept", "ip", "eurocoin", "factor_1"]
 
 
 def read_monthly(path: Path) -> pd.DataFrame:
@@ -111,29 +112,48 @@ def figure(history: pd.DataFrame, actual: pd.Series, level: bool) -> go.Figure:
     fig = go.Figure()
     for col, fill in [(f"{prefix}_lower", None), (f"{prefix}_upper", "tonexty")]:
         fig.add_trace(go.Scatter(x=history.index, y=history[col].tolist(), mode="lines",
-                                line=dict(width=0), fill=fill, fillcolor="rgba(100,100,100,0.25)",
+                                line=dict(width=0), fill=fill, fillcolor="rgba(94,138,169,0.21)",
                                 connectgaps=False, hoverinfo="skip", legendgroup="prediction_interval",
                                 name="90% prediction interval", showlegend=fill is not None))
     fig.add_trace(go.Scatter(x=history.index, y=history[prefix].tolist(), name="Pseudo-real-time nowcast",
-                            mode="lines", line=dict(color="#d95f0e", width=2.5),
+                            mode="lines", line=dict(color="#C55519", width=2.3),
                             connectgaps=False, hovertemplate="%{x|%b %Y}: %{y:.2f}<extra>Nowcast</extra>"))
     fig.add_trace(go.Scatter(x=actual.index, y=actual.tolist(), name="GDP realization",
-                            mode="markers", marker=dict(color="#0072b2", size=6),
+                            mode="markers", marker=dict(color="#176494", size=7, line=dict(color="white", width=1)),
                             hovertemplate="%{x|%b %Y}: %{y:.2f}<extra>GDP realization</extra>"))
-    fig.add_vline(x=ONLINE_START, line_dash="dash", line_color="#555555")
+    fig.add_vline(x=ONLINE_START, line_dash="dash", line_color="#526C76", line_width=1.3)
     fig.add_annotation(x=ONLINE_START, y=1.02, yref="paper",
                        text="First live release: Nov 2026 (reference: Oct 2026)",
-                       showarrow=False, xanchor="right", font=dict(size=11, color="#555555"))
-    fig.update_layout(template="plotly", autosize=True, height=510,
-                      margin=dict(l=65, r=20, t=45, b=65),
-                      font=dict(family="Arial, sans-serif", size=12),
-                      legend=dict(orientation="h", y=-0.17, x=0.5, xanchor="center"),
-                      yaxis=dict(title=unit), xaxis=dict(title="Forecast reference month",
-                      range=[history.index[0], history.index[-1]+pd.DateOffset(months=2)]),
-                      hovermode="x unified")
+                       showarrow=False, xanchor="right", font=dict(size=11, color="#526C76"))
+    fig.update_layout(template="none", autosize=True, height=490,
+                      margin=dict(l=66, r=20, t=36, b=88),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family="system-ui, sans-serif", size=12, color="#233F50"),
+                      legend=dict(orientation="h", y=-0.19, x=0.5, xanchor="center", yanchor="top"),
+                      yaxis=dict(title=dict(text=unit, standoff=10), gridcolor="#DCE5E9",
+                                 zeroline=False, automargin=True, ticklen=0),
+                      xaxis=dict(title=dict(text="Forecast reference month", standoff=9),
+                                 showgrid=False, type="date", tickformat="%Y", automargin=True,
+                                 range=[history.index[0], history.index[-1]+pd.DateOffset(months=2)]),
+                      hovermode="x unified", hoverlabel=dict(bgcolor="white", bordercolor="#DCE5E9"))
     if not level:
-        fig.add_hline(y=0, line_width=1, line_dash="dash", line_color="black")
+        fig.add_hline(y=0, line_width=1, line_dash="dash", line_color="#526C76")
     return fig
+
+
+def centered_history(path: Path, forecasts: pd.Series) -> dict:
+    """Validate both decompositions, publishing only centered log-growth points."""
+    parts = read_monthly(path)
+    if not parts.index.equals(forecasts.index):
+        raise ValueError("Contribution dates differ from forecast dates.")
+    for prefix in ("", "centered_"):
+        terms = parts[[prefix + term for term in TERMS]]
+        if not np.allclose(terms.sum(axis=1, skipna=False), forecasts, equal_nan=True,
+                           rtol=0, atol=1e-12):
+            raise ValueError(f"{prefix}contributions do not sum to the bridge forecast.")
+    return {"dates": forecasts.index.strftime("%Y-%m-%d").tolist(),
+            "nowcast": (forecasts * 100).tolist(),
+            **{name: (parts["centered_" + name] * 100).tolist() for name in TERMS}}
 
 
 def write_json(path: Path, values: dict) -> None:
@@ -345,10 +365,13 @@ def build_report(base: Path, vintage: str, website: Path | None = None) -> Path:
     reference = predicted.index[-1]
     produced = pd.Timestamp(metadata["produced_at"])
     if (metadata["vintage"] != vintage or pd.Timestamp(metadata["eval_end"]) != reference
-            or metadata["model"] != "ip_eurocoin_pca_2" or produced.tzinfo is None):
+            or metadata["model"] != "ip_eurocoin_pca_1" or metadata["factor_count"] != 1
+            or produced.tzinfo is None):
         raise ValueError("Forecast metadata disagrees with the selected file.")
     if set(predicted) != {"nowcast"} or not np.isfinite(predicted.nowcast.iloc[-1]):
         raise ValueError("The selected model must have a finite current nowcast.")
+    parts_path = prediction.with_name(f"{vintage}_bridge_contributions.csv")
+    centered = centered_history(parts_path, predicted.nowcast)
     if (gdp.Growth.notna() & (gdp.index.month % 3 != 0)).any():
         raise ValueError("GDP must be dated to quarter-end months.")
     # Prevent unreleased outcomes in an intentionally older report.
@@ -376,6 +399,7 @@ def build_report(base: Path, vintage: str, website: Path | None = None) -> Path:
     assets = output/"website/ITNOW"
     assets.mkdir(parents=True, exist_ok=True)
     history.to_csv(assets/"Retrospective_Nowcasts.csv", index_label="Time", date_format="%Y-%m-%d")
+    write_json(assets/"GDP_Contributions.json", centered)
     scores.to_csv(output/"performance.csv", index=False)
     for level, name in [(False, "GDP_Growth_Ncast.json"), (True, "GDP_Level_Ncast.json")]:
         actual = gdp.Level/1000 if level else 100*np.expm1(gdp.Growth)
@@ -394,7 +418,7 @@ def build_report(base: Path, vintage: str, website: Path | None = None) -> Path:
                   interval_n=int(bands.n_errors.iloc[-1]),
                   band_coverage=scores[(scores.period == "All") & (scores.stage == 0)].iloc[0].coverage,
                   input_hashes={str(path.relative_to(base)): hashlib.sha256(path.read_bytes()).hexdigest()
-                                for path in [prediction, gdp_path]},
+                                for path in [prediction, parts_path, gdp_path]},
                   series_kind="retrospective calculation under the current model",
                   first_live_release_month=FIRST_LIVE_RELEASE.date().isoformat(),
                   first_live_reference_month=ONLINE_START.date().isoformat())

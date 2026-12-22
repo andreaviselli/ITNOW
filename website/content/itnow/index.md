@@ -7,7 +7,7 @@ draft: false
 ## Nowcasting Italian Real Gross Domestic Product
 
 We provide monthly nowcasts of Italian quarterly real Gross Domestic Product in **2020 chain-linked terms**.
-The nowcasting model is based on the industrial production index, the EUROCOIN indicator, and two static principal-component factors from a small panel of economic time series, in a linear bridge equation.
+The model combines the industrial production index, EUROCOIN and the first principal component (PC1) of a panel of 19 monthly economic indicators in a linear bridge equation.
 
 {{< itnow_summary >}}
 
@@ -45,11 +45,17 @@ Live releases begin in **November 2026**, starting with the nowcast for **Octobe
 
 &nbsp;
 
+## Contributions to GDP Growth
+
+{{< itnow_plot file="GDP_Contributions.json" >}}
+
+*Figure 3: Contributions to the quarterly GDP growth nowcast, in log points (100 × log change). For each reference month, we use a centered parametrization where the intercept corresponds to the average quarterly growth of GDP in the estimation sample and each predictor is expressed as deviations from its sample mean.*
+
 ## Description
 
 The preliminary estimate of GDP is released by ISTAT, the Italian statistical agency, with a one-month delay after the end of the reference quarter. Nowcasting allows us to assess real GDP growth before that quarterly figure becomes available by exploiting the co-movement among economic indicators at the monthly frequency.
 
-Our nowcasting model is a quarterly bridge equation using industrial-production growth, the EUROCOIN index, and two factors that summarise a small panel of monthly indicators, that enter the equation as quarterly averages. We re-estimate the model each month using an expanding window. The [one-page model note]({{< itnow_link file="MODEL.pdf" >}}) describes the equation, factor aggregation, missing observations and publication delays. The [GDP measures note]({{< itnow_link file="GDP_MEASURES.pdf" >}}) explains how we convert the forecast into the measures in Table 2.
+We use the growth rate of quarterly average industrial production, the quarterly average of EUROCOIN and a weighted sum of five monthly PC1 values. We re-estimate the model each month using an expanding window. The [one-page model note]({{< itnow_link file="MODEL.pdf" >}}) describes the equation, factor aggregation, missing observations and publication delays. The [GDP measures note]({{< itnow_link file="GDP_MEASURES.pdf" >}}) explains how we convert the forecast into the measures in Table 2.
 
 &nbsp;
 
@@ -64,4 +70,4 @@ Available for download:
 - [Pseudo real-time nowcast history]({{< itnow_link file="Retrospective_Nowcasts.csv" >}}).
 - [Pseudo real-time performance report]({{< itnow_link file="ITNOW_Performance.pdf" >}}).
 
-The Excel file includes the INFO definitions, DATA descriptions and a NOWCAST sheet. The first live nowcast entry is October 2026, published in November 2026.
+The Excel file includes the INFO definitions, DATA descriptions and a NOWCAST sheet. It preserves the original October 2026 release. The November 2026 nowcast was recalculated with PC1 using the 12 December vintage. The figures and the pseudo real-time history apply the current model throughout.

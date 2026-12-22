@@ -1,22 +1,46 @@
 {{- $file := .Get "file" -}}
-{{- $url := printf "ITNOW/%s" $file | relURL -}}
+{{- $parts := eq $file "GDP_Contributions.json" -}}
 {{- $id := printf "itnow-plot-%s" (md5 $file) -}}
 {{- if not (.Page.Scratch.Get "itnow_plotly_loaded") -}}
-<script src="{{ "ITNOW/plotly.min.js" | relURL }}"></script>
+<link rel="stylesheet" href="{{ "ITNOW/itnow.css" | relURL }}?v={{ readFile "static/ITNOW/itnow.css" | md5 }}">
+<script defer src="{{ "ITNOW/plotly.min.js" | relURL }}"></script>
+<script defer src="{{ "ITNOW/itnow.js" | relURL }}?v={{ readFile "static/ITNOW/itnow.js" | md5 }}"></script>
 {{- .Page.Scratch.Set "itnow_plotly_loaded" true -}}
 {{- end -}}
-<div id="{{ $id }}" class="plotly" style="height:510px"></div>
-<script>
-fetch({{ $url }}, {cache: "no-cache"})
-  .then(function(response) {
-    if (!response.ok) throw new Error("Figure unavailable: " + response.status);
-    return response.json();
-  })
-  .then(function(figure) {
-    return Plotly.newPlot({{ $id }}, figure.data, figure.layout, {responsive: true, displaylogo: false});
-  })
-  .catch(function(error) {
-    document.getElementById({{ $id }}).textContent = "Unable to load the figure.";
-    console.error(error);
-  });
-</script>
+<div class="itnow-figure" data-source="{{ printf "ITNOW/%s" $file | relURL }}">
+  <div class="itnow-tools">
+    <span class="itnow-period"></span>
+    <div class="itnow-ranges" role="group" aria-label="Chart range">
+      <button type="button" data-years="5" aria-pressed="false">5 years</button>
+      <button type="button" data-years="10" aria-pressed="false">10 years</button>
+      <button type="button" data-years="0" aria-pressed="true">All</button>
+    </div>
+  </div>
+  {{ if $parts -}}
+  <div class="itnow-breakdown">
+    <div class="itnow-readout" aria-live="polite">
+      <div><label for="{{ $id }}">Reference month</label><strong class="itnow-month"></strong></div>
+      <div><span class="itnow-quarter"></span><strong class="itnow-total"></strong></div>
+    </div>
+    <div class="itnow-slider">
+      <button type="button" aria-label="Previous month" data-step="-1">‹</button>
+      <input id="{{ $id }}" type="range" min="0" step="1" aria-label="Forecast reference month">
+      <button type="button" aria-label="Next month" data-step="1">›</button>
+    </div>
+    <div class="itnow-series">
+      {{ range $key := slice "intercept" "ip" "eurocoin" "factor_1" }}
+        <div class="itnow-term" data-key="{{ $key }}">
+          <div class="itnow-term-title">
+            <span>{{ index (dict "intercept" "Intercept" "ip" "Industrial production" "eurocoin" "EUROCOIN" "factor_1" "First principal component (PC1)") $key }}</span>
+            <output for="{{ $id }}"></output>
+          </div>
+          <svg role="img"></svg>
+        </div>
+      {{ end }}
+    </div>
+  </div>
+  {{- else -}}
+  <div id="{{ $id }}" class="plotly itnow-plot"></div>
+  {{- end }}
+  <noscript>Enable JavaScript to see the interactive chart.</noscript>
+</div>

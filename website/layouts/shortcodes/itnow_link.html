@@ -1,5 +1,5 @@
 {{- $url := printf "ITNOW/%s" (.Get "file") | relURL -}}
-{{- if or (eq (.Get "file") "ITNOW_History.xlsx") (eq (.Get "file") "ITNOW_Performance.pdf") -}}
+{{- if in (slice "ITNOW_History.xlsx" "ITNOW_Performance.pdf" "MODEL.pdf" "Retrospective_Nowcasts.csv") (.Get "file") -}}
 {{- $version := readFile (printf "static/ITNOW/%s" (.Get "file")) | md5 -}}
 {{- printf "%s?v=%s" $url $version -}}
 {{- else -}}

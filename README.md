@@ -2,8 +2,10 @@
 
 Monthly nowcasts of Italian quarterly real GDP in 2020 chain-linked terms. 
 The model is a linear bridge equation with industrial-production growth, 
-the EUROCOIN index, and two static PCA factors from a small panel of 
-economic indicators, all of which are aggregated as quarterly averages.
+the EUROCOIN index, and the first principal component (PC1) of a small
+panel of monthly economic indicators. We average IP levels and EUROCOIN
+within each quarter and aggregate PC1 over five months with weights
+`[1, 2, 3, 2, 1]`.
 
 ## Run
 
@@ -74,6 +76,15 @@ Forecasts and estimation details are saved in `HISTORY/PREDICTION/`; reports
 are saved in `output/YYYYMMDD/`. Published nowcasts are recorded in 
 `HISTORY/RELEASES/ITNOW_History.xlsx`, starting with the October 2026 nowcast 
 released in November 2026.
+
+The bridge uses one expanding OLS fit per forecast month. The coefficient
+file includes the original intercept, the centered intercept and the
+training means of the three regressors. The slopes are identical in both
+representations. In `*_bridge_contributions.csv`, each set of four terms
+sums to the forecast in decimal log growth. The charts multiply the centered
+terms by 100. The centered intercept is mean quarterly log GDP growth over
+that month's training sample. The other terms measure deviations from the
+corresponding regressor means.
 
 ## Tests
 

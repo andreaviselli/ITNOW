@@ -15,7 +15,41 @@ report = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report)
 
 
+def write_fixture(base, vintage, origins, rate):
+    folder = base/"HISTORY/PREDICTION"
+    pd.DataFrame({"nowcast": rate}, index=origins).to_csv(
+        folder/f"{vintage}_bridge.csv", index_label="Time")
+    parts = pd.DataFrame([[.001, rate-.001, 0., 0.]] * len(origins),
+                         index=origins, columns=report.TERMS)
+    centered = parts.copy()
+    centered["intercept"] -= .0002
+    centered["ip"] += .0002
+    pd.concat([parts, centered.add_prefix("centered_")], axis=1).to_csv(
+        folder/f"{vintage}_bridge_contributions.csv", index_label="Time")
+
+
 class ReportTests(unittest.TestCase):
+    def test_centered_history_requires_identical_dates_and_totals(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"terms.csv"
+            dates = pd.date_range("2020-04-01", periods=2, freq="MS")
+            y = pd.Series([.005, -.002], index=dates)
+            raw = pd.DataFrame({"intercept": .002, "ip": y-.003,
+                                "eurocoin": .002, "factor_1": -.001})
+            parts = pd.concat([raw, raw.add_prefix("centered_")], axis=1)
+            parts.to_csv(path, index_label="Time")
+            values = report.centered_history(path, y)
+            np.testing.assert_allclose(values["nowcast"], [.5, -.2])
+            np.testing.assert_allclose(values["factor_1"], [-.1, -.1])
+            with self.assertRaisesRegex(ValueError, "dates"):
+                report.centered_history(path, y.iloc[1:])
+            for term in ("ip", "centered_ip"):
+                broken = parts.copy()
+                broken.loc[dates[0], term] = np.nan
+                broken.to_csv(path, index_label="Time")
+                with self.assertRaisesRegex(ValueError, "sum"):
+                    report.centered_history(path, y)
+
     def test_exact_growth_and_level(self):
         levels = pd.Series(100., index=pd.period_range("2023Q1", "2024Q1", freq="Q"))
         result = report.measures(.01, pd.Period("2024Q2"), levels)
@@ -96,11 +130,10 @@ class ReportTests(unittest.TestCase):
             pd.DataFrame({"Level": levels, "Growth": growth}, index=dates).to_csv(
                 base/"DATA/GDP_History/GDP20211009.csv", index_label="Time")
             origins = pd.date_range("2006-04-01", "2021-09-01", freq="MS")
-            pd.DataFrame({"nowcast": .002}, index=origins).to_csv(
-                base/"HISTORY/PREDICTION/20211009_bridge.csv", index_label="Time")
+            write_fixture(base, "20211009", origins, .002)
             metadata = {"vintage": "20211009", "eval_end": "2021-09-01",
                         "produced_at": "2021-10-09T12:00:00+02:00",
-                        "model": "ip_eurocoin_pca_2", "model_version": "test"}
+                        "model": "ip_eurocoin_pca_1", "factor_count": 1, "model_version": "test"}
             (base/"HISTORY/PREDICTION/20211009_bridge.json").write_text(json.dumps(metadata))
             (base/"DATA/VINTAGE_METADATA/vintage20211009.json").write_text(json.dumps(
                 {"gdp": {"url": "https://example.test/gdp"}}))
@@ -109,6 +142,10 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(latest["last_actual_quarter"], "2021Q2")
             self.assertAlmostEqual(latest["current"]["qoq_percent"], 100*np.expm1(.002))
             self.assertTrue((assets/"GDP_Level_Ncast.json").is_file())
+            terms = json.loads((assets/"GDP_Contributions.json").read_text())
+            self.assertEqual(terms["dates"][-1], "2021-09-01")
+            self.assertAlmostEqual(terms["intercept"][-1], .08)
+            self.assertAlmostEqual(sum(terms[name][-1] for name in report.TERMS), .2)
             self.assertFalse((assets/"MODEL.pdf").exists())
             self.assertFalse((base/"HISTORY/RELEASES").exists())
 
@@ -279,10 +316,9 @@ class LiveHistoryTests(unittest.TestCase):
         pd.DataFrame({"Level": levels, "Growth": np.where(quarter_end, .002, np.nan)},
                      index=dates).to_csv(self.base/"DATA/GDP_History/GDP20261109.csv", index_label="Time")
         origins = dates[dates >= "2006-04-01"]
-        pd.DataFrame({"nowcast": .003}, index=origins).to_csv(
-            self.base/"HISTORY/PREDICTION/20261109_bridge.csv", index_label="Time")
+        write_fixture(self.base, "20261109", origins, .003)
         metadata = {"vintage": "20261109", "eval_end": "2026-10-01",
-                    "produced_at": self.latest["produced_at"], "model": "ip_eurocoin_pca_2",
+                    "produced_at": self.latest["produced_at"], "model": "ip_eurocoin_pca_1", "factor_count": 1,
                     "model_version": "test", "code_version": "test-1"}
         (self.base/"HISTORY/PREDICTION/20261109_bridge.json").write_text(json.dumps(metadata))
         (self.base/"DATA/VINTAGE_METADATA/vintage20261109.json").write_text(
